@@ -1,0 +1,17 @@
+CREATE DATABASE charts;
+USE charts;
+CREATE TABLE artists (id INT, name STRING, rating DOUBLE, active BOOL);
+CREATE TABLE albums (artist_id INT, album STRING);
+INSERT INTO artists VALUES (1, "Nova", 95.5, TRUE), (2, "Echo", 74.0, TRUE), (3, "Crimson", 58.2, FALSE), (4, "Vega", 88.7, TRUE);
+INSERT INTO albums VALUES (1, "Debut"), (2, "Debut"), (4, "Encore");
+SELECT name AS artist_name, rating FROM artists WHERE active == TRUE ORDER BY rating DESC;
+SELECT * FROM artists INNER JOIN albums ON artists.id = albums.artist_id;
+SELECT COUNT(*) FROM artists;
+SELECT AVG(rating) FROM artists;
+ALTER TABLE artists ADD COLUMN formed INT;
+UPDATE artists SET formed = 2001 WHERE id == 1;
+SELECT * FROM artists ORDER BY id ASC;
+RENAME COLUMN name TO stage_name FROM artists;
+SHOW COLUMNS FROM artists;
+DROP TABLE albums;
+DROP DATABASE charts;

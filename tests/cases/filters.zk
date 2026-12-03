@@ -1,0 +1,15 @@
+CREATE DATABASE catalog;
+USE catalog;
+CREATE TABLE tracks (id INT, genre STRING, minutes DOUBLE);
+INSERT INTO tracks VALUES (1, "Rock", 3.5), (2, "Pop", 4.0), (3, "Rockabilly", 2.8), (4, "Jazz", 5.2);
+SELECT * FROM tracks WHERE genre LIKE "%Rock%";
+SELECT * FROM tracks WHERE genre LIKE "R%";
+SELECT * FROM tracks WHERE genre LIKE "%z";
+SELECT DISTINCT genre FROM tracks ORDER BY genre ASC;
+UPDATE tracks SET minutes = 0.0 WHERE genre LIKE "R%" LIMIT 1;
+DELETE FROM tracks WHERE minutes >= 3.0 LIMIT 1;
+SELECT * FROM tracks ORDER BY id DESC;
+SAVE;
+LOAD;
+SELECT COUNT(genre) FROM tracks;
+DROP DATABASE catalog;

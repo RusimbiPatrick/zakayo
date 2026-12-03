@@ -1,0 +1,34 @@
+CREATE DATABASE streaming;
+USE streaming;
+CREATE TABLE tracks (id INT, genre STRING, artist STRING, plays DOUBLE, released BOOL);
+INSERT INTO tracks VALUES
+    (1, "Rock", "Nova", 120.0, TRUE),
+    (2, "Rock", "Echo", 100.0, TRUE),
+    (3, "Jazz", "Crimson", 80.0, FALSE),
+    (4, "Jazz", "Vega", 90.0, TRUE),
+    (5, "Pop", "Luna", 70.0, FALSE),
+    (6, "Pop", "Orion", NULL, TRUE);
+
+-- Standalone aggregate syntax remains supported.
+COUNT(*) FROM tracks;
+
+-- Multiple aggregates in one query.
+SELECT COUNT(*), COUNT(plays), SUM(plays), AVG(plays), MIN(plays), MAX(plays) FROM tracks;
+
+-- Grouped aggregates with aliases.
+SELECT genre, COUNT(*) AS track_count, SUM(plays) AS total_plays FROM tracks GROUP BY genre;
+
+-- Multiple grouping columns.
+SELECT genre, released, COUNT(*) FROM tracks GROUP BY genre, released;
+
+-- Group projection without an aggregate.
+SELECT genre FROM tracks GROUP BY genre;
+
+-- WHERE before GROUP BY.
+SELECT genre, COUNT(*) FROM tracks WHERE released == TRUE GROUP BY genre;
+
+-- LIMIT applies to the number of groups.
+SELECT genre, COUNT(*) FROM tracks GROUP BY genre LIMIT 2;
+
+-- String aggregates.
+SELECT MIN(artist), MAX(artist) FROM tracks;

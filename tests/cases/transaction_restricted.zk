@@ -1,0 +1,5 @@
+CREATE DATABASE record_store_tx;
+USE record_store_tx;
+
+BEGIN;
+SAVE;

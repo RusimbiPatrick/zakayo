@@ -1,0 +1,8 @@
+
+============================================================
+RUNTIME ERROR: Column not found
+CODE: E-RUNTIME-COLUMN_NOT_FOUND
+MESSAGE: Column 'GENRE' does not exist in Table 'TRACKS'. 
+LINE: 5, COLUMN: 34
+============================================================
+

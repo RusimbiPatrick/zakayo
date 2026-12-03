@@ -1,0 +1,5 @@
+CREATE DATABASE studio;
+USE studio;
+CREATE TABLE tracks (id INT);
+INSERT INTO tracks VALUES (1);
+SELECT * FROM tracks WHERE genre == 1;

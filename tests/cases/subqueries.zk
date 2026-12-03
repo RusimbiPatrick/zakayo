@@ -1,0 +1,37 @@
+CREATE DATABASE playlists;
+USE playlists;
+CREATE TABLE genres (id INT, name STRING);
+CREATE TABLE tracks (id INT, name STRING, genre STRING, streams DOUBLE);
+INSERT INTO genres VALUES (1, "Rock"), (2, "Pop"), (3, "Jazz");
+INSERT INTO tracks VALUES
+    (1, "Nova", "Rock", 120.0),
+    (2, "Echo", "Rock", 100.0),
+    (3, "Crimson", "Pop", 80.0),
+    (4, "Vega", "Pop", 90.0),
+    (5, "Luna", "Jazz", 70.0);
+
+-- Scalar subquery compared against a column.
+SELECT name FROM tracks WHERE streams > (SELECT AVG(streams) FROM tracks);
+
+-- IN and NOT IN subqueries.
+SELECT name FROM tracks WHERE genre IN (SELECT name FROM genres WHERE id <= 2);
+SELECT name FROM tracks WHERE genre NOT IN (SELECT name FROM genres WHERE id <= 2);
+
+-- IN with a literal value list.
+SELECT name FROM tracks WHERE id IN (1, 3, 5);
+
+-- EXISTS and NOT EXISTS.
+SELECT name FROM tracks WHERE EXISTS (SELECT id FROM tracks WHERE streams > 110.0);
+SELECT name FROM tracks WHERE NOT EXISTS (SELECT id FROM tracks WHERE streams > 200.0);
+
+-- Nested subquery inside another subquery's WHERE clause.
+SELECT name
+    FROM tracks
+    WHERE streams > (SELECT AVG(streams) FROM tracks WHERE genre IN
+                        (SELECT name FROM genres WHERE id == 1));
+
+-- Combining a subquery with logical chaining.
+SELECT name FROM tracks WHERE streams > (SELECT AVG(streams) FROM tracks) AND genre == "Rock";
+
+-- An empty subquery result produces an empty result set.
+SELECT name FROM tracks WHERE genre IN (SELECT name FROM genres WHERE id == 99);

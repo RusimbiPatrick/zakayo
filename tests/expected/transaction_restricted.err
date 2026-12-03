@@ -1,0 +1,8 @@
+
+============================================================
+RUNTIME ERROR: Operation restricted during transaction
+CODE: E-RUNTIME-TRANSACTION_RESTRICTED
+MESSAGE: 'SAVE' is not allowed while a transaction is active. Commit or roll back the transaction first.
+LINE: 0, COLUMN: 0
+============================================================
+
