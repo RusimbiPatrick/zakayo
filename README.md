@@ -109,6 +109,83 @@ A raw `.zk` script flows through a clean, linear pipeline from text to executed 
  └───────────────────────┘
 ```
 
+### Architecture diagram
+
+```mermaid
+classDiagram
+    class main {
+        +run(script)
+        +dispatch(statement)
+    }
+    class DatabaseManager {
+        +createDatabase()
+        +use(name)
+        +executeStatement(sql)
+        +beginTransaction()
+        +commit()
+        +rollback()
+        +save()
+        +load()
+    }
+    class Database {
+        +tables
+        +save()
+        +load()
+        +rollbackSnapshot()
+        +swapState()
+    }
+    class Table {
+        +columns
+        +rows
+        +insertRow()
+        +updateCell()
+    }
+    class Row {
+        +cells
+    }
+    class Cell {
+        +value
+    }
+    class Column {
+        +name
+        +type
+    }
+    class Parser {
+        +parse(statement)
+    }
+    class Tokenizer {
+        +tokenize(text)
+    }
+    class Evaluator {
+        +evaluateCondition()
+        +evaluateAggregate()
+    }
+    class TablePrinter {
+        +printResult()
+    }
+    class diagnostics {
+        <<exception>>
+        SyntaxException
+        TypeException
+        RuntimeException
+    }
+    class AtomicFile {
+        +writeAtomically()
+    }
+    main --> Parser : drives
+    Parser --> Tokenizer : lexes
+    Parser --> DatabaseManager : dispatches
+    DatabaseManager ..> Database : owns
+    Database ..> Table : owns
+    Table ..> Row : contains
+    Row ..> Cell : contains
+    Table ..> Column : defines
+    Parser ..> Evaluator : uses
+    Parser ..> TablePrinter : renders
+    Parser ..> diagnostics : throws
+    Parser ..> AtomicFile : persists
+```
+
 ---
 
 ## Features
