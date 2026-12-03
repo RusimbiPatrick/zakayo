@@ -1,0 +1,4 @@
+* text=auto eol=lf
+
+# Expected diagnostics intentionally preserve trailing spaces from the engine.
+tests/expected/* -whitespace
