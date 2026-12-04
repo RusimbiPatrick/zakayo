@@ -1,0 +1,8 @@
+
+============================================================
+RUNTIME ERROR: Duplicate column name
+CODE: E-RUNTIME-DUPLICATE_COLUMN_NAME
+MESSAGE: Column 'GENRE' already exists in table 'TRACKS'.
+LINE: 4, COLUMN: 21
+============================================================
+

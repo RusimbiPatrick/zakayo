@@ -171,9 +171,10 @@ std::optional<int> findColumnIndex(const Table& table, std::string_view columnNa
     return std::nullopt;
 }
 
-void requireTable(const Table* table, std::string_view tableName) {
+void requireTable(const Table* table, std::string_view tableName,
+                  std::string_view databaseName) {
     if (table == nullptr) {
-        throw RuntimeException(RuntimeError::TableNotFound, 0, 0, tableName, "");
+        throw RuntimeException(RuntimeError::TableNotFound, 0, 0, tableName, databaseName);
     }
 }
 

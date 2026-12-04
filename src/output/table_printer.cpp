@@ -1,3 +1,4 @@
+#include <zakayo/output/console.hpp>
 #include <zakayo/output/table_printer.hpp>
 
 #include <algorithm>
@@ -17,15 +18,15 @@ std::string padRight(std::string_view text, int width) {
 }
 
 void printPaddedCell(std::string_view text, int width) {
-    std::cout << std::format(" {} |", padRight(text, width));
+    zakayo::out() << std::format(" {} |", padRight(text, width));
 }
 
 void printBorder(std::span<const int> columnWidths) {
     for (const int width : columnWidths) {
-        std::cout << std::format("+{}-", std::string(width + 1, '-'));
+        zakayo::out() << std::format("+{}-", std::string(width + 1, '-'));
     }
 
-    std::cout << "+\n";
+    zakayo::out() << "+\n";
 }
 
 std::vector<int> computeColumnWidths(const Table& table, std::span<const int> columnIndexes,
@@ -60,7 +61,7 @@ void printTable(const Table& table, std::span<const int> columnIndexes,
 
     printBorder(columnWidths);
 
-    std::cout << "|";
+    zakayo::out() << "|";
     for (std::size_t position = 0; position < columnIndexes.size(); ++position) {
         const std::string& columnName =
             (position < columnAliases.size() && !columnAliases[position].empty())
@@ -70,7 +71,7 @@ void printTable(const Table& table, std::span<const int> columnIndexes,
         printPaddedCell(columnName, columnWidths[position]);
     }
 
-    std::cout << "\n";
+    zakayo::out() << "\n";
 
     printBorder(columnWidths);
 
@@ -95,13 +96,13 @@ void printTable(const Table& table, std::span<const int> columnIndexes,
                 continue;
         }
 
-        std::cout << "|";
+        zakayo::out() << "|";
 
         for (std::size_t position = 0; position < columnIndexes.size(); ++position) {
             printPaddedCell(row.cellAt(columnIndexes[position]).toString(), columnWidths[position]);
         }
 
-        std::cout << "\n";
+        zakayo::out() << "\n";
     }
 
     printBorder(columnWidths);
@@ -111,11 +112,11 @@ void printAggregate(std::string_view label, std::string_view value) {
     const int width = static_cast<int>(std::max(label.length(), value.length()));
     const std::string border = std::format("+{}+\n", std::string(width + 2, '-'));
 
-    std::cout << border;
-    std::cout << std::format("| {} |\n", padRight(label, width));
-    std::cout << border;
-    std::cout << std::format("| {} |\n", padRight(value, width));
-    std::cout << border;
+    zakayo::out() << border;
+    zakayo::out() << std::format("| {} |\n", padRight(label, width));
+    zakayo::out() << border;
+    zakayo::out() << std::format("| {} |\n", padRight(value, width));
+    zakayo::out() << border;
 }
 
 } // namespace zakayo

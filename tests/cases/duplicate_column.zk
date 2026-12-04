@@ -1,0 +1,4 @@
+CREATE DATABASE music;
+USE music;
+CREATE TABLE tracks (id INT, genre STRING);
+ALTER TABLE tracks ADD COLUMN genre INT;

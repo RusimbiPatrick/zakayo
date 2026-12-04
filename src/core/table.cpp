@@ -1,3 +1,4 @@
+#include <zakayo/output/console.hpp>
 #include <zakayo/core/table.hpp>
 
 #include <algorithm>
@@ -103,7 +104,7 @@ const Row* Table::rowAt(int rowIndex) const {
 
 void Table::removeRow(int rowIndex) {
     if (rowIndex < 0 || std::cmp_greater_equal(rowIndex, rows_.size())) {
-        std::cout << "Invalid row Index\n";
+        zakayo::out() << "Invalid row Index\n";
         return;
     }
 
@@ -116,23 +117,24 @@ void Table::clearRows() noexcept {
 
 void Table::updateCell(int rowIndex, int columnIndex, const Cell& newValue) {
     if (rowIndex < 0 || std::cmp_greater_equal(rowIndex, rows_.size())) {
-        std::cerr << "Invalid Row Index.\n";
+        zakayo::err() << "Invalid Row Index.\n";
         return;
     }
 
     if (columnIndex < 0 || std::cmp_greater_equal(columnIndex, columns_.size())) {
-        std::cerr << "Invalid Column Index.\n";
+        zakayo::err() << "Invalid Column Index.\n";
         return;
     }
 
-    if (newValue.type() != columns_.at(columnIndex).type()) {
-        std::cerr << "Type mismatch. Update Failed.\n";
+    // NULL is valid in every column, just as it is on INSERT.
+    if (!newValue.isNull() && newValue.type() != columns_.at(columnIndex).type()) {
+        zakayo::err() << "Type mismatch. Update Failed.\n";
         return;
     }
 
     rows_.at(rowIndex).setCell(columnIndex, newValue);
 
-    std::cout << "Cell update successfully.\n";
+    zakayo::out() << "Cell update successfully.\n";
 }
 
 void Table::setStructurePath(std::filesystem::path path) {
@@ -146,7 +148,7 @@ void Table::setDataPath(std::filesystem::path path) {
 bool Table::saveStructure() const {
     std::ofstream output(structurePath_);
     if (!output) {
-        std::cerr << "Failed to open structure file.\n";
+        zakayo::err() << "Failed to open structure file.\n";
         return false;
     }
 
@@ -163,7 +165,7 @@ bool Table::loadStructure() {
     std::ifstream input(structurePath_);
 
     if (!input) {
-        std::cerr << "Failed to open structure file.\n";
+        zakayo::err() << "Failed to open structure file.\n";
         return false;
     }
 
@@ -188,7 +190,7 @@ bool Table::loadStructure() {
         else if (typeName == "NULL")
             type = DataType::None;
         else {
-            std::cerr << "Unknown data type: " << typeName << '\n';
+            zakayo::err() << "Unknown data type: " << typeName << '\n';
             return false;
         }
 
@@ -202,7 +204,7 @@ bool Table::saveData() const {
     std::ofstream output(dataPath_);
 
     if (!output) {
-        std::cerr << "Failed to open data file.\n";
+        zakayo::err() << "Failed to open data file.\n";
         return false;
     }
 
@@ -229,7 +231,7 @@ bool Table::loadData() {
     std::ifstream input(dataPath_);
 
     if (!input) {
-        std::cerr << "Failed to open data file.\n";
+        zakayo::err() << "Failed to open data file.\n";
         return false;
     }
 
@@ -256,11 +258,23 @@ bool Table::loadData() {
 
             switch (type) {
                 case DataType::Int: {
-                    row.addCell(Cell(std::stoi(value)));
+                    try {
+                        row.addCell(Cell(std::stoi(value)));
+                    }
+                    catch (const std::exception&) {
+                        zakayo::err() << "Invalid integer in legacy data file.\n";
+                        return false;
+                    }
                     break;
                 }
                 case DataType::Double: {
-                    row.addCell(Cell(std::stod(value)));
+                    try {
+                        row.addCell(Cell(std::stod(value)));
+                    }
+                    catch (const std::exception&) {
+                        zakayo::err() << "Invalid floating-point value in legacy data file.\n";
+                        return false;
+                    }
                     break;
                 }
                 case DataType::String: {

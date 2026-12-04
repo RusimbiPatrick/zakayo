@@ -43,6 +43,7 @@ struct Condition {
 
 [[nodiscard]] std::optional<int> findColumnIndex(const Table& table, std::string_view columnName);
 
-void requireTable(const Table* table, std::string_view tableName);
+void requireTable(const Table* table, std::string_view tableName,
+                  std::string_view databaseName = "");
 
 } // namespace zakayo

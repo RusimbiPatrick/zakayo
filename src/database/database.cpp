@@ -1,3 +1,4 @@
+#include <zakayo/output/console.hpp>
 #include <zakayo/database/database.hpp>
 
 #include <zakayo/diagnostics/error.hpp>
@@ -210,13 +211,13 @@ void Database::dropTable(std::string_view tableName) {
     });
 
     if (tableIterator == tables_.end()) {
-        std::cerr << "Table not found.\n";
+        zakayo::err() << "Table not found.\n";
         return;
     }
 
     tables_.erase(tableIterator);
 
-    std::cout << "Table dropped: " << tableName << "\n";
+    zakayo::out() << "Table dropped: " << tableName << "\n";
 }
 
 std::vector<std::string> Database::listTables() const {
@@ -435,7 +436,7 @@ bool Database::loadLegacy() {
 
     std::ifstream input(registryPath);
     if (!input) {
-        std::cerr << "Failed to open table registry.\n";
+        zakayo::err() << "Failed to open table registry.\n";
         return false;
     }
 
@@ -473,14 +474,14 @@ void Database::load() {
                                    snapshotPath.string());
         }
 
-        std::cout << "Database loaded.\n";
+        zakayo::out() << "Database loaded.\n";
         return;
     }
 
     if (!loadLegacy())
         return;
 
-    std::cout << "Database loaded.\n";
+    zakayo::out() << "Database loaded.\n";
 }
 
 bool Database::save(bool announce) {
@@ -490,7 +491,7 @@ bool Database::save(bool announce) {
         return false;
 
     if (announce)
-        std::cout << "Database saved.\n";
+        zakayo::out() << "Database saved.\n";
 
     return true;
 }

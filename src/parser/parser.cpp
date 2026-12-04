@@ -1,3 +1,4 @@
+#include <zakayo/output/console.hpp>
 #include <zakayo/diagnostics/error.hpp>
 #include <zakayo/output/table_printer.hpp>
 #include <zakayo/parser/parser.hpp>
@@ -122,12 +123,18 @@ DataType Parser::parseDataType() {
 Cell Parser::parseValue() {
     if (match(TokenType::Number)) {
         const std::string numberText = currentToken_.lexeme();
+        const int line = currentToken_.line();
+        const int column = currentToken_.column();
         advance();
 
-        if (numberText.find('.') != std::string::npos)
-            return Cell(std::stod(numberText));
-        else
+        try {
+            if (numberText.find('.') != std::string::npos)
+                return Cell(std::stod(numberText));
             return Cell(std::stoi(numberText));
+        }
+        catch (const std::exception&) {
+            throw TypeException(TypeError::InvalidNumericLiteral, line, column, numberText, "");
+        }
     }
 
     if (match(TokenType::String)) {
@@ -178,7 +185,7 @@ int Parser::parseLimitValue() {
 std::vector<int> Parser::parseLikeMatches(Table* table, int columnIndex) {
     if (table->columnType(columnIndex) != DataType::String) {
         throw TypeException(TypeError::LikeRequiresString, currentToken_.line(),
-                            currentToken_.column(), currentToken_.lexeme(), "");
+                            currentToken_.column(), table->columnName(columnIndex), "");
     }
 
     consume(TokenType::Like);
@@ -423,6 +430,9 @@ DatabaseManager::StatementMode Parser::statementMode() {
 }
 
 void Parser::parseTransactionCommand(DatabaseManager& databaseManager) {
+    const int line = currentToken_.line();
+    const int column = currentToken_.column();
+
     if (match(TokenType::Begin)) {
         consume(TokenType::Begin);
 
@@ -430,7 +440,7 @@ void Parser::parseTransactionCommand(DatabaseManager& databaseManager) {
             consume(TokenType::Transaction);
 
         consume(TokenType::Semicolon);
-        databaseManager.beginTransaction();
+        databaseManager.beginTransaction(line, column);
         return;
     }
 
@@ -438,30 +448,32 @@ void Parser::parseTransactionCommand(DatabaseManager& databaseManager) {
         consume(TokenType::Start);
         consume(TokenType::Transaction);
         consume(TokenType::Semicolon);
-        databaseManager.beginTransaction();
+        databaseManager.beginTransaction(line, column);
         return;
     }
 
     if (match(TokenType::Commit)) {
         consume(TokenType::Commit);
         consume(TokenType::Semicolon);
-        databaseManager.commitTransaction();
+        databaseManager.commitTransaction(line, column);
         return;
     }
 
     consume(TokenType::Rollback);
     consume(TokenType::Semicolon);
-    databaseManager.rollbackTransaction();
+    databaseManager.rollbackTransaction(line, column);
 }
 
 void Parser::parse(DatabaseManager& databaseManager) {
+    const int line = currentToken_.line();
+    const int column = currentToken_.column();
     const DatabaseManager::StatementMode mode = statementMode();
-    DatabaseManager::StatementGuard guard = databaseManager.beginStatement(mode);
+    DatabaseManager::StatementGuard guard = databaseManager.beginStatement(mode, line, column);
 
     database_ = guard.database();
 
     if (mode != DatabaseManager::StatementMode::Control && database_ == nullptr) {
-        std::cerr << "No database selected.\n";
+        zakayo::err() << "No database selected.\n";
     }
 
     try {
@@ -491,13 +503,13 @@ void Parser::parse(DatabaseManager& databaseManager) {
             case TokenType::Save:
                 consume(TokenType::Save);
                 consume(TokenType::Semicolon);
-                databaseManager.saveActiveDatabase();
+                databaseManager.saveActiveDatabase(line, column);
                 break;
 
             case TokenType::Load:
                 consume(TokenType::Load);
                 consume(TokenType::Semicolon);
-                databaseManager.loadActiveDatabase();
+                databaseManager.loadActiveDatabase(line, column);
                 break;
 
             default:
@@ -517,6 +529,8 @@ void Parser::parse(DatabaseManager& databaseManager) {
 }
 
 void Parser::parseCreate(DatabaseManager& databaseManager) {
+    const int line = currentToken_.line();
+    const int column = currentToken_.column();
     consume(TokenType::Create);
 
     if (match(TokenType::Database)) {
@@ -526,7 +540,7 @@ void Parser::parseCreate(DatabaseManager& databaseManager) {
         consume(TokenType::Identifier);
         consume(TokenType::Semicolon);
 
-        databaseManager.createDatabase(dbName);
+        databaseManager.createDatabase(dbName, line, column);
         return;
     }
 
@@ -582,6 +596,8 @@ void Parser::parseCreate(DatabaseManager& databaseManager) {
 }
 
 void Parser::parseDrop(DatabaseManager& databaseManager) {
+    const int line = currentToken_.line();
+    const int column = currentToken_.column();
     consume(TokenType::Drop);
 
     if (match(TokenType::Database)) {
@@ -591,7 +607,7 @@ void Parser::parseDrop(DatabaseManager& databaseManager) {
         consume(TokenType::Identifier);
         consume(TokenType::Semicolon);
 
-        databaseManager.dropDatabase(dbName);
+        databaseManager.dropDatabase(dbName, line, column);
         return;
     }
 
@@ -615,13 +631,15 @@ void Parser::parseDrop(DatabaseManager& databaseManager) {
 }
 
 void Parser::parseUse(DatabaseManager& databaseManager) {
+    const int line = currentToken_.line();
+    const int column = currentToken_.column();
     consume(TokenType::Use);
 
     const std::string dbName = currentToken_.lexeme();
     consume(TokenType::Identifier);
     consume(TokenType::Semicolon);
 
-    databaseManager.useDatabase(dbName);
+    databaseManager.useDatabase(dbName, line, column);
 }
 
 void Parser::parseShow(DatabaseManager& databaseManager) {
@@ -653,7 +671,7 @@ void Parser::parseShowTables() {
     const std::vector<std::string> tables = database->listTables();
 
     for (const auto& name : tables)
-        std::cout << name << "\n";
+        zakayo::out() << name << "\n";
 }
 
 void Parser::parseShowDatabases(DatabaseManager& databaseManager) {
@@ -663,12 +681,12 @@ void Parser::parseShowDatabases(DatabaseManager& databaseManager) {
     const auto& databases = databaseManager.databaseNames();
 
     if (databases.empty()) {
-        std::cerr << "There is no database in the disk or memory.\n";
+        zakayo::err() << "There is no database in the disk or memory.\n";
         return;
     }
 
     for (const auto& name : databases)
-        std::cout << name << "\n";
+        zakayo::out() << name << "\n";
 }
 
 void Parser::parseShowColumns() {
@@ -704,22 +722,22 @@ void Parser::parseShowColumns() {
 
     printBorder(columnWidths);
 
-    std::cout << "|";
+    zakayo::out() << "|";
     for (std::size_t position = 0; position < columnIndexes.size(); ++position) {
         const std::string& columnName = table->columnName(columnIndexes[position]);
         printPaddedCell(columnName, columnWidths[position]);
     }
 
-    std::cout << "\n";
+    zakayo::out() << "\n";
 
     printBorder(columnWidths);
 
-    std::cout << "|";
+    zakayo::out() << "|";
     for (std::size_t position = 0; position < columnIndexes.size(); ++position) {
         const std::string_view typeName = dataTypeName(table->columnType(columnIndexes[position]));
         printPaddedCell(typeName, columnWidths[position]);
     }
-    std::cout << "\n";
+    zakayo::out() << "\n";
 
     printBorder(columnWidths);
 }
@@ -800,7 +818,7 @@ void Parser::parseInsert() {
     consume(TokenType::Identifier);
 
     Table* table = database->table(tableName);
-    requireTable(table, tableName);
+    requireTable(table, tableName, database_ ? database_->name() : "");
 
     consume(TokenType::Values);
 
@@ -850,7 +868,7 @@ void Parser::parseAlter() {
         return;
 
     Table* table = database->table(tableName);
-    requireTable(table, tableName);
+    requireTable(table, tableName, database_ ? database_->name() : "");
 
     if (match(TokenType::Add)) {
         while (!match(TokenType::Semicolon)) {
@@ -866,7 +884,14 @@ void Parser::parseAlter() {
                                       "COLUMN or COLUMNS");
 
             const std::string columnName = currentToken_.lexeme();
+            const int line = currentToken_.line();
+            const int column = currentToken_.column();
             consume(TokenType::Identifier);
+
+            if (findColumnIndex(*table, columnName)) {
+                throw RuntimeException(RuntimeError::DuplicateColumnName, line, column,
+                                       columnName, tableName);
+            }
 
             const DataType type = parseDataType();
             table->addColumn(Column(columnName, type));
@@ -1158,7 +1183,7 @@ void Parser::parseStandaloneAggregate() {
     consume(TokenType::Identifier);
 
     Table* table = database->table(tableName);
-    requireTable(table, tableName);
+    requireTable(table, tableName, database_ ? database_->name() : "");
 
     const bool hasWhere = match(TokenType::Where);
     std::vector<int> matchingRowIndexes;
@@ -1307,7 +1332,7 @@ Table* Parser::resolveTable(std::string_view tableName) {
     }
 
     Table* table = database->table(tableName);
-    requireTable(table, tableName);
+    requireTable(table, tableName, database_ ? database_->name() : "");
 
     return table;
 }
@@ -1347,7 +1372,7 @@ void Parser::parseSelect() {
     consume(TokenType::Identifier);
 
     Table* table = database->table(tableName);
-    requireTable(table, tableName);
+    requireTable(table, tableName, database_ ? database_->name() : "");
 
     if (match(TokenType::Join) || match(TokenType::Inner) || match(TokenType::Left) ||
         match(TokenType::Right) || match(TokenType::Full)) {
@@ -1519,7 +1544,7 @@ void Parser::parseInnerJoin(Database* database, Table* leftTable,
     consume(TokenType::Identifier);
 
     Table* rightTable = database->table(rightTableName);
-    requireTable(rightTable, rightTableName);
+    requireTable(rightTable, rightTableName, database_ ? database_->name() : "");
 
     consume(TokenType::On);
 
@@ -1540,7 +1565,7 @@ void Parser::parseInnerJoin(Database* database, Table* leftTable,
     consume(TokenType::Identifier);
 
     if (leftTableQualifier != leftTable->name() || rightTableQualifier != rightTable->name()) {
-        std::cerr << "Table name mismatch in JOIN\n";
+        zakayo::err() << "Table name mismatch in JOIN\n";
         return;
     }
 
@@ -1548,7 +1573,7 @@ void Parser::parseInnerJoin(Database* database, Table* leftTable,
     const auto rightColumnIndex = findColumnIndex(*rightTable, rightColumnName);
 
     if (!leftColumnIndex || !rightColumnIndex) {
-        std::cerr << "Column not found in JOIN\n";
+        zakayo::err() << "Column not found in JOIN\n";
         return;
     }
 
@@ -1600,7 +1625,7 @@ void Parser::parseInnerJoin(Database* database, Table* leftTable,
             const auto columnIndex = findColumnIndex(result, columnName);
 
             if (!columnIndex) {
-                std::cerr << "Column " << columnName << " not found\n";
+                zakayo::err() << "Column " << columnName << " not found\n";
                 return;
             }
 
@@ -1620,7 +1645,7 @@ void Parser::parseLeftJoin(Database* database, Table* leftTable,
     consume(TokenType::Identifier);
 
     Table* rightTable = database->table(rightTableName);
-    requireTable(rightTable, rightTableName);
+    requireTable(rightTable, rightTableName, database_ ? database_->name() : "");
 
     consume(TokenType::On);
 
@@ -1641,7 +1666,7 @@ void Parser::parseLeftJoin(Database* database, Table* leftTable,
     consume(TokenType::Identifier);
 
     if (leftTableQualifier != leftTable->name() || rightTableQualifier != rightTable->name()) {
-        std::cerr << "Table name mismatch in LEFT JOIN\n";
+        zakayo::err() << "Table name mismatch in LEFT JOIN\n";
         return;
     }
 
@@ -1649,7 +1674,7 @@ void Parser::parseLeftJoin(Database* database, Table* leftTable,
     const auto rightColumnIndex = findColumnIndex(*rightTable, rightColumnName);
 
     if (!leftColumnIndex || !rightColumnIndex) {
-        std::cerr << "Column not found in LEFT JOIN\n";
+        zakayo::err() << "Column not found in LEFT JOIN\n";
         return;
     }
 
@@ -1718,7 +1743,7 @@ void Parser::parseLeftJoin(Database* database, Table* leftTable,
             const auto columnIndex = findColumnIndex(result, columnName);
 
             if (!columnIndex) {
-                std::cerr << "Column " << columnName << " not found\n";
+                zakayo::err() << "Column " << columnName << " not found\n";
                 return;
             }
 
@@ -1738,7 +1763,7 @@ void Parser::parseRightJoin(Database* database, Table* leftTable,
     consume(TokenType::Identifier);
 
     Table* rightTable = database->table(rightTableName);
-    requireTable(rightTable, rightTableName);
+    requireTable(rightTable, rightTableName, database_ ? database_->name() : "");
 
     consume(TokenType::On);
 
@@ -1759,7 +1784,7 @@ void Parser::parseRightJoin(Database* database, Table* leftTable,
     consume(TokenType::Identifier);
 
     if (leftTableQualifier != leftTable->name() || rightTableQualifier != rightTable->name()) {
-        std::cerr << "Table name mismatch in RIGHT JOIN\n";
+        zakayo::err() << "Table name mismatch in RIGHT JOIN\n";
         return;
     }
 
@@ -1767,7 +1792,7 @@ void Parser::parseRightJoin(Database* database, Table* leftTable,
     const auto rightColumnIndex = findColumnIndex(*rightTable, rightColumnName);
 
     if (!leftColumnIndex || !rightColumnIndex) {
-        std::cerr << "Column not found in RIGHT JOIN\n";
+        zakayo::err() << "Column not found in RIGHT JOIN\n";
         return;
     }
 
@@ -1836,7 +1861,7 @@ void Parser::parseRightJoin(Database* database, Table* leftTable,
             const auto columnIndex = findColumnIndex(result, columnName);
 
             if (!columnIndex) {
-                std::cerr << "Column " << columnName << " not found\n";
+                zakayo::err() << "Column " << columnName << " not found\n";
                 return;
             }
 
@@ -1858,7 +1883,7 @@ void Parser::parseOuterJoin(Database* database, Table* leftTable,
     consume(TokenType::Identifier);
 
     Table* rightTable = database->table(rightTableName);
-    requireTable(rightTable, rightTableName);
+    requireTable(rightTable, rightTableName, database_ ? database_->name() : "");
 
     consume(TokenType::On);
 
@@ -1879,7 +1904,7 @@ void Parser::parseOuterJoin(Database* database, Table* leftTable,
     consume(TokenType::Identifier);
 
     if (leftTableQualifier != leftTable->name() || rightTableQualifier != rightTable->name()) {
-        std::cerr << "Table name mismatch in RIGHT JOIN\n";
+        zakayo::err() << "Table name mismatch in RIGHT JOIN\n";
         return;
     }
 
@@ -1887,7 +1912,7 @@ void Parser::parseOuterJoin(Database* database, Table* leftTable,
     const auto rightColumnIndex = findColumnIndex(*rightTable, rightColumnName);
 
     if (!leftColumnIndex || !rightColumnIndex) {
-        std::cerr << "Column not found in RIGHT JOIN\n";
+        zakayo::err() << "Column not found in RIGHT JOIN\n";
         return;
     }
 
@@ -1976,7 +2001,7 @@ void Parser::parseOuterJoin(Database* database, Table* leftTable,
             const auto columnIndex = findColumnIndex(result, columnName);
 
             if (!columnIndex) {
-                std::cerr << "Column " << columnName << " not found\n";
+                zakayo::err() << "Column " << columnName << " not found\n";
                 return;
             }
 
@@ -1998,7 +2023,7 @@ void Parser::parseUpdate() {
     consume(TokenType::Identifier);
 
     Table* table = database->table(tableName);
-    requireTable(table, tableName);
+    requireTable(table, tableName, database_ ? database_->name() : "");
 
     consume(TokenType::Set);
 
@@ -2073,7 +2098,7 @@ void Parser::parseDelete() {
     consume(TokenType::Identifier);
 
     Table* table = database->table(tableName);
-    requireTable(table, tableName);
+    requireTable(table, tableName, database_ ? database_->name() : "");
 
     if (match(TokenType::Semicolon)) {
         consume(TokenType::Semicolon);
@@ -2115,11 +2140,11 @@ void Parser::parseTruncate() {
         return;
 
     Table* table = database->table(tableName);
-    requireTable(table, tableName);
+    requireTable(table, tableName, database_ ? database_->name() : "");
 
     table->clearRows();
 
-    std::cout << "Cleared All the rows from table " << tableName << "\n";
+    zakayo::out() << "Cleared All the rows from table " << tableName << "\n";
 
     consume(TokenType::Semicolon);
 }
@@ -2145,13 +2170,13 @@ void Parser::parseRename() {
 
         Table* table = database->table(currentTableName);
         if (!table) {
-            std::cerr << "Table not found\n";
+            zakayo::err() << "Table not found\n";
             return;
         }
 
         table->rename(newTableName);
 
-        std::cout << "Table renamed successfully\n";
+        zakayo::out() << "Table renamed successfully\n";
     }
     else if (match(TokenType::Column)) {
         consume(TokenType::Column);
@@ -2162,6 +2187,8 @@ void Parser::parseRename() {
         consume(TokenType::To);
 
         const std::string newColumnName = currentToken_.lexeme();
+        const int newColumnLine = currentToken_.line();
+        const int newColumnColumn = currentToken_.column();
         consume(TokenType::Identifier);
 
         consume(TokenType::From);
@@ -2174,29 +2201,24 @@ void Parser::parseRename() {
             return;
 
         Table* table = database->table(tableName);
-        if (!table) {
-            std::cerr << "Table not found\n";
-            return;
-        }
+        requireTable(table, tableName, database->name());
 
         const auto columnIndex = findColumnIndex(*table, currentColumnName);
         if (!columnIndex) {
-            std::cerr << "Column not found\n";
-            return;
+            throw RuntimeException(RuntimeError::ColumnNotFound, newColumnLine, newColumnColumn,
+                                   currentColumnName, tableName);
         }
 
-        for (int index = 0; index < table->columnCount(); ++index) {
-            if (table->columnName(index) == newColumnName) {
-                std::cerr << "Column already exists\n";
-                return;
-            }
+        if (findColumnIndex(*table, newColumnName)) {
+            throw RuntimeException(RuntimeError::DuplicateColumnName, newColumnLine,
+                                   newColumnColumn, newColumnName, tableName);
         }
 
         table->columnAt(*columnIndex).rename(newColumnName);
 
         consume(TokenType::Semicolon);
 
-        std::cout << "Column renamed successfully\n";
+        zakayo::out() << "Column renamed successfully\n";
     }
 }
 

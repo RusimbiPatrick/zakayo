@@ -53,31 +53,34 @@ class DatabaseManager {
         bool transactional_{false};
         bool write_{false};
         bool active_{false};
+        int line_{0};
+        int column_{0};
     };
 
     DatabaseManager();
 
     // Executes one statement under the concurrency rules described by
     // StatementMode. The returned guard must be committed or rolled back.
-    [[nodiscard]] StatementGuard beginStatement(StatementMode mode);
+    [[nodiscard]] StatementGuard beginStatement(StatementMode mode, int line = 0,
+                                                 int column = 0);
 
-    void beginTransaction();
-    void commitTransaction();
-    void rollbackTransaction();
+    void beginTransaction(int line = 0, int column = 0);
+    void commitTransaction(int line = 0, int column = 0);
+    void rollbackTransaction(int line = 0, int column = 0);
     [[nodiscard]] bool transactionActive() const;
 
-    void createDatabase(std::string_view name);
-    void dropDatabase(std::string_view name);
-    void useDatabase(std::string_view name);
+    void createDatabase(std::string_view name, int line = 0, int column = 0);
+    void dropDatabase(std::string_view name, int line = 0, int column = 0);
+    void useDatabase(std::string_view name, int line = 0, int column = 0);
 
-    void saveActiveDatabase();
-    void loadActiveDatabase();
+    void saveActiveDatabase(int line = 0, int column = 0);
+    void loadActiveDatabase(int line = 0, int column = 0);
 
     [[nodiscard]] Database* currentDatabase();
     [[nodiscard]] std::vector<std::string> databaseNames() const;
 
   private:
-    void saveRegistry();
+    void saveRegistry(int line = 0, int column = 0);
 
     mutable std::shared_mutex mutex_;
     std::condition_variable_any transactionFinished_;

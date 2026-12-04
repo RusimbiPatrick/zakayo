@@ -1,0 +1,14 @@
+Database created: MUSIC
+Using database: MUSIC
+Cell update successfully.
++----+-------+
+| ID | GENRE |
++----+-------+
+| 1  | NULL  |
+| 2  | Jazz  |
++----+-------+
++--------------+
+| COUNT(GENRE) |
++--------------+
+| 1            |
++--------------+

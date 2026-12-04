@@ -104,7 +104,7 @@ SyntaxException::SyntaxException(SyntaxError code, int lineNumber, int columnNum
             setMessage(formatError(
                 "SYNTAX", "Unrecognized data type", codeText,
                 std::format(
-                    "'{}' is not a recognized data type. Expected INT, STRING, FLOAT or BOOL.",
+                    "'{}' is not a recognized data type. Expected INT, STRING, DOUBLE or BOOL.",
                     actualLexeme_),
                 line_, column_));
             break;

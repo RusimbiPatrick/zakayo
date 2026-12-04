@@ -1,0 +1,8 @@
+
+============================================================
+TYPE ERROR: Invalid numeric literal
+CODE: E-TYPE-INVALID_NUMERIC_LITERAL
+MESSAGE: '999999999999999999999999999999' is not a valid numeric literal. Expected a valid INT or FLOAT value.
+LINE: 4, COLUMN: 28
+============================================================
+

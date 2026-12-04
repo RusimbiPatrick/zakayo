@@ -132,6 +132,9 @@ bool Cell::operator==(const Cell& other) const {
 }
 
 bool Cell::operator!=(const Cell& other) const {
+    if (isNull() || other.isNull())
+        return false;
+
     return !(*this == other);
 }
 
@@ -151,10 +154,16 @@ bool Cell::operator>(const Cell& other) const {
 }
 
 bool Cell::operator<=(const Cell& other) const {
+    if (isNull() || other.isNull())
+        return false;
+
     return !(other < *this);
 }
 
 bool Cell::operator>=(const Cell& other) const {
+    if (isNull() || other.isNull())
+        return false;
+
     return !(*this < other);
 }
 

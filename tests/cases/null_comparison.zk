@@ -1,0 +1,7 @@
+CREATE DATABASE music;
+USE music;
+CREATE TABLE tracks (id INT, genre STRING);
+INSERT INTO tracks VALUES (1, "Rock"), (2, NULL);
+SELECT id FROM tracks WHERE genre <= "Rock";
+SELECT id FROM tracks WHERE genre >= "Rock";
+SELECT id FROM tracks WHERE genre != "Rock";

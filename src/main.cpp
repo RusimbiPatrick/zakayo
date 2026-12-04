@@ -1,3 +1,4 @@
+#include <zakayo/output/console.hpp>
 #include <zakayo/database/database_manager.hpp>
 #include <zakayo/diagnostics/error.hpp>
 #include <zakayo/parser/parser.hpp>
@@ -40,7 +41,7 @@ int main(int argumentCount, char* arguments[]) {
         script = openScript(argumentCount, arguments);
     }
     catch (const zakayo::ZakayoException& error) {
-        std::cerr << error.what();
+        zakayo::err() << error.what();
         return 1;
     }
 
@@ -74,7 +75,7 @@ int main(int argumentCount, char* arguments[]) {
             parser.parse(databaseManager);
         }
         catch (const zakayo::ZakayoException& error) {
-            std::cerr << error.what() << "\n";
+            zakayo::err() << error.what() << "\n";
             return 1;
         }
 

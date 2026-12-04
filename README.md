@@ -228,7 +228,7 @@ classDiagram
 - **`DISTINCT`** — deduplicates result rows across all selected columns
 - **Multi-column `UPDATE`** — `SET col1 = v1, col2 = v2` in one statement; supports `WHERE` and `LIMIT`
 - **`DELETE`** — targeted via `WHERE` or full-table; supports `LIMIT`
-- **`NULL` values** — insertable, storable, and comparable across all types
+- **`NULL` values** — insertable, storable, assignable with `UPDATE`, and accepted by every column type. Comparisons against `NULL` never match a row.
 
 ### 🔗 Joins
 
@@ -729,6 +729,7 @@ zakayo/
 │   ├── diagnostics/
 │   │   └── error.hpp              # Exception hierarchy and error codes
 │   ├── output/
+│   │   ├── console.hpp            # Mutex-guarded stdout/stderr writes
 │   │   └── table_printer.hpp      # Table and aggregate rendering
 │   ├── parser/
 │   │   ├── parser.hpp             # Recursive-descent parser and statement modes
@@ -778,7 +779,7 @@ zakayo/
 
 Every C++ header and source file has a dedicated Markdown companion under `docs/`, mirroring the `include/` and `src/` tree. Start at:
 
-- [`docs/README.md`](docs/README.md) — index of all 28 file documents
+- [`docs/README.md`](docs/README.md) — index of all 29 file documents
 
 Each document explains the file's purpose, its public and private API, important invariants, persistence or concurrency behavior, and how it interacts with the rest of the engine.
 
