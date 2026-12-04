@@ -9,7 +9,7 @@
 ╚══════╝ ╚═╝  ╚═╝ ╚═╝  ╚═╝ ╚═╝  ╚═╝    ╚═╝     ╚═════╝ 
 </pre>
 
-<h3>A SQL-Like Relational Database Engine, Built From Scratch in C++20</h3>
+<h3>A SQL-Like Relational Database Engine in C++20</h3>
 
 [![C++20](https://img.shields.io/badge/C++-20-00599C?style=flat-square&logo=c%2B%2B&logoColor=white)](https://en.cppreference.com/w/cpp/20)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
@@ -18,8 +18,8 @@
 
 <p>
 <strong>Zakayo</strong> is a fully self-contained relational database engine and query language interpreter.<br/>
-It parses, validates, and executes a rich SQL-like query language against a typed, in-memory data model —<br/>
-with support for multi-database management, multi-table joins, grouped aggregate functions, nested subqueries, pattern matching, and custom disk persistence.
+It parses, validates, and executes a rich SQL-like query language against a typed, in-memory data model.<br/>
+With support for multi-database management, multi-table joins, grouped aggregate functions, nested subqueries, pattern matching, and custom disk persistence.
 </p>
 
 </div>
@@ -44,11 +44,11 @@ with support for multi-database management, multi-table joins, grouped aggregate
 
 ## Overview
 
-Zakayo is built **100% from scratch in modern C++20** with zero external dependencies — no third-party parsing libraries, no embedded engines, no code generators. Every layer is a custom, hand-written implementation:
+Zakayo is a self-contained relational database engine written in modern C++20 with zero external dependencies: no third-party parsing libraries, no embedded engines, no code generators. Every layer is implemented directly with the C++20 standard library:
 
 | Layer | Description |
 |-------|-------------|
-| **Lexer** | Hand-rolled character-level tokenizer producing a typed `Token` stream from raw `.zk` text |
+| **Lexer** | Character-level tokenizer producing a typed `Token` stream from raw `.zk` text |
 | **Parser** | Recursive-descent parser that validates grammar and dispatches to per-command sub-parsers |
 | **Engine** | Custom in-memory table structures with strict type validation, multi-condition filtering, sorting, grouped aggregate computation, nested subqueries, and multi-table joins |
 | **Persistence** | Atomic `snapshot.zdb` serialization with fsync + rename commits, plus a read-only fallback for legacy per-table files |
@@ -57,9 +57,9 @@ Zakayo is built **100% from scratch in modern C++20** with zero external depende
 
 ### Modern C++20
 
-The whole engine is written against the C++20 standard library:
+The engine uses the C++20 standard library:
 
-- `std::variant`-backed `Cell` values — no hand-maintained type tag or raw union
+- `std::variant`-backed `Cell` values, with no manual type tag or raw union
 - `std::ranges` algorithms for sorting and filtering, plus `std::span` view parameters
 - `std::format` for diagnostics and aligned table rendering
 - `std::string_view` throughout the lexer/parser boundary, `std::filesystem::path` for every disk path
@@ -190,7 +190,7 @@ classDiagram
 
 ## Features
 
-### 🗄️ Database Management
+### Database Management
 
 | Command | Description |
 |---------|-------------|
@@ -206,7 +206,7 @@ classDiagram
 
 > **Registry:** On startup, `DatabaseManager` reads `databases/databases.meta`. The registry itself is replaced atomically, so a crash cannot leave a half-written list of database names.
 
-### 🗃️ Table Management
+### Table Management
 
 | Command | Description |
 |---------|-------------|
@@ -220,17 +220,17 @@ classDiagram
 | `SHOW TABLES` | Lists all tables in the active database |
 | `SHOW COLUMNS FROM` | Displays column names and types in a formatted table |
 
-### ✏️ Data Manipulation
+### Data Manipulation
 
-- **Multi-row `INSERT`** — insert multiple rows in one statement; every row is validated for type and column count
-- **`SELECT *` or column-selective** — choose specific columns or all at once
-- **Column aliasing** — `SELECT col AS alias` renames headers in the output
-- **`DISTINCT`** — deduplicates result rows across all selected columns
-- **Multi-column `UPDATE`** — `SET col1 = v1, col2 = v2` in one statement; supports `WHERE` and `LIMIT`
-- **`DELETE`** — targeted via `WHERE` or full-table; supports `LIMIT`
-- **`NULL` values** — insertable, storable, assignable with `UPDATE`, and accepted by every column type. Comparisons against `NULL` never match a row.
+- **Multi-row `INSERT`**: insert multiple rows in one statement; every row is validated for type and column count
+- **`SELECT *` or column-selective**: choose specific columns or all at once
+- **Column aliasing**: `SELECT col AS alias` renames headers in the output
+- **`DISTINCT`**: deduplicates result rows across all selected columns
+- **Multi-column `UPDATE`**: `SET col1 = v1, col2 = v2` in one statement; supports `WHERE` and `LIMIT`
+- **`DELETE`**: targeted via `WHERE` or full-table; supports `LIMIT`
+- **`NULL` values**: insertable, storable, assignable with `UPDATE`, and accepted by every column type. Comparisons against `NULL` never match a row.
 
-### 🔗 Joins
+### Joins
 
 All four join types are supported. The `ON` condition uses `table.column = table.column` dot-notation.
 
@@ -243,7 +243,7 @@ All four join types are supported. The `ON` condition uses `table.column = table
 
 > **Note:** Joins support `SELECT *` and column-selective queries. `WHERE`, `ORDER BY`, and `LIMIT` are not composable with joins in the current version.
 
-### 📊 Aggregate Functions
+### Aggregate Functions
 
 Aggregates work in standard `SELECT` queries, support multiple aggregates per query, and can be grouped with `GROUP BY`. The original standalone form (`COUNT(*) FROM table;`) is still accepted.
 
@@ -282,29 +282,29 @@ COUNT(*) FROM employees;
 
 > **Important:** `COUNT(*)` and `COUNT(col)` behave differently. `COUNT(*)` counts every row unconditionally. `COUNT(col)` only counts rows where that column's value is not `NULL`. All other aggregates (`SUM`, `AVG`, `MIN`, `MAX`) silently skip `NULL` cells and operate only on non-null values.
 
-### 🔍 Querying & Filtering
+### Querying & Filtering
 
 | Feature | Details |
 |---------|---------|
 | Comparison operators | `==`  `!=`  `<`  `>`  `<=`  `>=` |
-| Logical chaining | `AND` / `OR` — chain any number of conditions in one `WHERE` clause |
+| Logical chaining | `AND` / `OR`: chain any number of conditions in one `WHERE` clause |
 | Nested queries | `IN (SELECT ...)`, `NOT IN`, scalar `(SELECT ...)`, `EXISTS`, `NOT EXISTS` |
 | Value lists | `IN (value1, value2, ...)` with literal values |
-| Pattern matching | `LIKE` on `STRING` columns only — three supported patterns: `%word%` (contains), `A%` (starts with character), `%z` (ends with character) |
-| Sorting | `ORDER BY <col> ASC \| DESC` — composable with `WHERE`, `DISTINCT`, and `LIMIT` |
+| Pattern matching | `LIKE` on `STRING` columns only: three supported patterns: `%word%` (contains), `A%` (starts with character), `%z` (ends with character) |
+| Sorting | `ORDER BY <col> ASC \| DESC`: composable with `WHERE`, `DISTINCT`, and `LIMIT` |
 | Row limiting | `LIMIT <n>` on `SELECT`, `UPDATE`, `DELETE`, and grouped aggregate results |
 
 > **Subquery limitations:** Subqueries are uncorrelated and must return a single column. They support an optional `WHERE` and `LIMIT`, but not `GROUP BY`, `ORDER BY`, or joins. Derived tables in `FROM` and `HAVING` are not supported yet.
 
 > **LIKE limitations:** Only the three patterns above are supported. Multi-character prefix/suffix patterns (e.g. `ab%`), single-character wildcards (`_`), and mid-string wildcards (e.g. `a%b`) are not supported. The pattern string must be at least 2 characters long.
 
-### 💾 Persistence
+### Persistence
 
 - Every successful mutating statement is **autocommitted**: its changes are serialized and atomically written before the next statement runs.
-- **`SAVE`** — explicitly writes the current database snapshot; useful as a durability checkpoint.
-- **`LOAD`** — replaces in-memory state with the latest committed snapshot.
-- **Legacy fallback** — databases created by older builds that have no `snapshot.zdb` are still loaded from `tables/`, `data/`, and `tables.meta`.
-- **Crash safety** — a snapshot is written to a temporary file, flushed with `fsync`, atomically renamed over the old snapshot, and the directory entry is synced. A crash leaves either the previous committed snapshot or the complete new one, never a partial file.
+- **`SAVE`**: explicitly writes the current database snapshot; useful as a durability checkpoint.
+- **`LOAD`**: replaces in-memory state with the latest committed snapshot.
+- **Legacy fallback**: databases created by older builds that have no `snapshot.zdb` are still loaded from `tables/`, `data/`, and `tables.meta`.
+- **Crash safety**: a snapshot is written to a temporary file, flushed with `fsync`, atomically renamed over the old snapshot, and the directory entry is synced. A crash leaves either the previous committed snapshot or the complete new one, never a partial file.
 
 ---
 
@@ -374,7 +374,7 @@ Every error pinpoints the exact location and cause:
 **Full error code reference:**
 
 <details>
-<summary><strong>Syntax Errors</strong> — <code>E-SYNTAX-*</code></summary>
+<summary><strong>Syntax Errors</strong>: <code>E-SYNTAX-*</code></summary>
 
 | Code | Trigger |
 |------|---------|
@@ -392,7 +392,7 @@ Every error pinpoints the exact location and cause:
 </details>
 
 <details>
-<summary><strong>Type Errors</strong> — <code>E-TYPE-*</code></summary>
+<summary><strong>Type Errors</strong>: <code>E-TYPE-*</code></summary>
 
 | Code | Trigger |
 |------|---------|
@@ -404,14 +404,14 @@ Every error pinpoints the exact location and cause:
 </details>
 
 <details>
-<summary><strong>Runtime Errors</strong> — <code>E-RUNTIME-*</code></summary>
+<summary><strong>Runtime Errors</strong>: <code>E-RUNTIME-*</code></summary>
 
 | Code | Trigger |
 |------|---------|
 | `COLUMN_NOT_FOUND` | Referenced column does not exist in the table |
 | `TABLE_NOT_FOUND` | Referenced table does not exist in the database |
 | `TABLE_ALREADY_EXISTS` | `CREATE TABLE` on an existing name |
-| `DUPLICATE_COLUMN_NAME` | Two columns with the same name in `CREATE TABLE` |
+| `DUPLICATE_COLUMN_NAME` | Duplicate name in `CREATE TABLE`, `ALTER TABLE ADD`, or `RENAME COLUMN` |
 | `INSERT_TYPE_MISMATCH` | Value type does not match column type |
 | `COLUMN_COUNT_MISMATCH` | Wrong number of values in `INSERT` |
 | `NO_DATABASE_SELECTED` | DML command issued with no active `USE` |
@@ -433,7 +433,7 @@ Every error pinpoints the exact location and cause:
 
 All statements end with `;`. Line comments start with `--`.
 
-### 🗄️ Database & Table
+### Database & Table
 
 ```sql
 -- Database
@@ -454,7 +454,7 @@ SHOW TABLES;
 SHOW COLUMNS FROM students;
 ```
 
-### 🔐 Transactions
+### Transactions
 
 ```sql
 -- Explicit transaction (both spellings are accepted)
@@ -476,7 +476,7 @@ COMMIT;
 
 > **Restrictions during a transaction:** `SAVE`, `LOAD`, `USE`, `CREATE DATABASE`, and `DROP DATABASE` are rejected. A transaction owns an exclusive database lock until it ends, so concurrent readers and writers wait for `COMMIT` or `ROLLBACK`.
 
-### 🔧 Alter Table
+### Alter Table
 
 `ALTER TABLE` modifies the schema of an existing table. Each successful statement is autocommitted atomically. Multiple columns can be added or dropped in a single statement using comma separation.
 
@@ -487,7 +487,7 @@ ALTER TABLE students ADD COLUMN age INT;
 -- Add multiple columns at once
 ALTER TABLE students ADD COLUMN age INT, ADD COLUMN email STRING;
 
--- COLUMN keyword is optional — COLUMNS is also accepted
+-- COLUMN keyword is optional: COLUMNS is also accepted
 ALTER TABLE students ADD COLUMNS age INT, ADD COLUMNS email STRING;
 
 -- Drop a single column
@@ -501,12 +501,12 @@ ALTER TABLE students DROP COLUMNS age, DROP COLUMNS email;
 ```
 
 > **Notes:**
-> - `ADD` and `DROP` cannot be mixed in the same `ALTER TABLE` statement — use separate statements.
+> - `ADD` and `DROP` cannot be mixed in the same `ALTER TABLE` statement, so use separate statements.
 > - When adding columns, every existing row automatically receives a `NULL` value for each new column.
 > - When dropping columns, the corresponding cell is removed from every existing row.
 > - Schema and data files are saved to disk automatically after every `ALTER TABLE`.
 
-### ✏️ Insert
+### Insert
 
 ```sql
 -- Single row
@@ -519,7 +519,7 @@ INSERT INTO students VALUES
     (3, "Charlie", 58.2, FALSE);
 ```
 
-### 🔍 Select & Filter
+### Select & Filter
 
 ```sql
 -- Basic
@@ -566,22 +566,22 @@ SELECT DISTINCT name AS student_name
 
 > **LIKE note:** Only single-character prefix (`A%`), single-character suffix (`%z`), and substring (`%word%`) patterns are supported. Patterns like `ab%`, `a%b`, or `_x%` are not valid.
 
-### 🔗 Joins
+### Joins
 
 ```sql
--- INNER JOIN  — matched rows only
+-- INNER JOIN : matched rows only
 SELECT * FROM students INNER JOIN clubs ON students.id = clubs.student_id;
 
 -- JOIN is shorthand for INNER JOIN
 SELECT * FROM students JOIN clubs ON students.id = clubs.student_id;
 
--- LEFT JOIN   — all students, NULLs for unmatched clubs
+-- LEFT JOIN  : all students, NULLs for unmatched clubs
 SELECT * FROM students LEFT JOIN clubs ON students.id = clubs.student_id;
 
--- RIGHT JOIN  — all clubs, NULLs for unmatched students
+-- RIGHT JOIN : all clubs, NULLs for unmatched students
 SELECT * FROM students RIGHT JOIN clubs ON students.id = clubs.student_id;
 
--- FULL JOIN   — all rows from both tables
+-- FULL JOIN  : all rows from both tables
 SELECT * FROM students FULL JOIN       clubs ON students.id = clubs.student_id;
 SELECT * FROM students FULL OUTER JOIN clubs ON students.id = clubs.student_id;
 
@@ -591,7 +591,7 @@ SELECT name, club FROM students INNER JOIN clubs ON students.id = clubs.student_
 
 > **Current limitations:** `WHERE`, `ORDER BY`, and `LIMIT` are not supported after a `JOIN`.
 
-### 📊 Aggregates
+### Aggregates
 
 ```sql
 -- Standard SELECT form
@@ -625,9 +625,9 @@ COUNT(*) FROM students WHERE enrolled == TRUE;
 AVG(grade) FROM students WHERE grade > 60.0;
 ```
 
-> **NULL behavior:** `COUNT(*)` counts every row. All other aggregates — including `COUNT(col)` — silently skip `NULL` values and only operate on non-null cells.
+> **NULL behavior:** `COUNT(*)` counts every row. All other aggregates, including `COUNT(col)`, silently skip `NULL` values and only operate on non-null cells.
 
-### 🧩 Subqueries
+### Subqueries
 
 Subqueries can appear in `WHERE` clauses. They must return a single column, and they are evaluated before the outer query (uncorrelated).
 
@@ -662,37 +662,37 @@ SELECT name
 
 > **Current limitations:** Subqueries are uncorrelated, return a single column, and do not support `GROUP BY`, `ORDER BY`, or joins. Derived tables in `FROM`, correlated subqueries, `ALL` / `ANY`, and `HAVING` are not supported.
 
-### ✏️ Update & Delete
+### Update & Delete
 
 ```sql
--- UPDATE — full table
+-- UPDATE: full table
 UPDATE students SET enrolled = FALSE;
 
--- UPDATE — multiple columns
+-- UPDATE: multiple columns
 UPDATE students SET grade = 100.0, enrolled = TRUE;
 
--- UPDATE — with WHERE
+-- UPDATE: with WHERE
 UPDATE students SET grade = 0.0 WHERE enrolled == FALSE;
 
--- UPDATE — with WHERE and LIMIT
+-- UPDATE: with WHERE and LIMIT
 UPDATE students SET grade = 0.0 WHERE grade < 50.0 LIMIT 3;
 
--- DELETE — full table
+-- DELETE: full table
 DELETE FROM students;
 
--- DELETE — with WHERE
+-- DELETE: with WHERE
 DELETE FROM students WHERE grade < 60.0;
 
--- DELETE — with multiple conditions
+-- DELETE: with multiple conditions
 DELETE FROM students WHERE enrolled == FALSE OR grade < 50.0;
 
--- DELETE — with LIMIT
+-- DELETE: with LIMIT
 DELETE FROM students WHERE grade < 60.0 LIMIT 2;
 ```
 
 > **SET values:** `UPDATE` accepts literals; arithmetic expressions such as `balance = balance - 1` are not supported.
 
-### 💾 Persistence
+### Persistence
 
 ```sql
 -- Inside a .zk script:
@@ -741,7 +741,7 @@ zakayo/
 │       └── atomic_file.hpp        # Durable temp-file/fsync/rename helper
 │
 ├── src/
-│   ├── main.cpp                   # Entry point — script reader and dispatcher
+│   ├── main.cpp                   # Entry point, script reader and dispatcher
 │   ├── core/                      # Mirrors include/zakayo/core
 │   ├── database/                  # Mirrors include/zakayo/database
 │   ├── diagnostics/               # Mirrors include/zakayo/diagnostics
@@ -779,7 +779,7 @@ zakayo/
 
 Every C++ header and source file has a dedicated Markdown companion under `docs/`, mirroring the `include/` and `src/` tree. Start at:
 
-- [`docs/README.md`](docs/README.md) — index of all 29 file documents
+- [`docs/README.md`](docs/README.md): index of all 29 file documents
 
 Each document explains the file's purpose, its public and private API, important invariants, persistence or concurrency behavior, and how it interacts with the rest of the engine.
 
@@ -913,4 +913,4 @@ Database saved.
 
 ## License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License**: see the [LICENSE](LICENSE) file for details.
